@@ -32,6 +32,63 @@ describe("ClipShelf core workflows", () => {
     expect(screen.getAllByRole("article")).toHaveLength(8);
   });
 
+  it.each([
+    ["title", "  QUIet DeSk  "],
+    ["notes", "MiCrOpHoNe"],
+  ])("searches by %s without case sensitivity", async (_field, query) => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByRole("searchbox", { name: "Search ideas" }), query);
+
+    const result = screen.getByRole("article");
+    expect(
+      within(result).getByRole("heading", { name: "The quiet desk setup" }),
+    ).toBeInTheDocument();
+  });
+
+  it("combines search with status and keeps the selected status when cleared", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const search = screen.getByRole("searchbox", { name: "Search ideas" });
+    const ready = screen.getByRole("button", { name: "Ready 2" });
+
+    await user.type(search, "agent");
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    await user.click(ready);
+    expect(
+      within(screen.getByRole("article")).getByRole("heading", {
+        name: "Give an AI agent its own computer",
+      }),
+    ).toBeInTheDocument();
+
+    await user.clear(search);
+    expect(ready).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+  });
+
+  it("shows search guidance when no ideas in the selected status match", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const search = screen.getByRole("searchbox", { name: "Search ideas" });
+    const ready = screen.getByRole("button", { name: "Ready 2" });
+
+    await user.click(ready);
+    await user.type(search, "microphone");
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "No ideas match your search." }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(search).toHaveValue("");
+    expect(search).toHaveFocus();
+    expect(ready).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(
+      screen.queryByRole("heading", { name: "No ideas match your search." }),
+    ).not.toBeInTheDocument();
+  });
+
   it("adds a valid idea and restores it after remounting", async () => {
     const user = userEvent.setup();
     const app = render(<App />);
@@ -127,8 +184,5 @@ describe("ClipShelf core workflows", () => {
   // These are recording tasks, not assertions that lock the bugs in place.
   it.todo(
     "rejects whitespace-only titles and trims valid titles on create and edit",
-  );
-  it.todo(
-    "searches titles and notes without case sensitivity, with clear and empty results",
   );
 });

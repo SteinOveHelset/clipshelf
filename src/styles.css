@@ -407,6 +407,18 @@ h1 em {
   font-size: 10px;
   color: #83877b;
 }
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.search-row input {
+  width: min(100%, 320px);
+}
+.search-row button {
+  flex-shrink: 0;
+}
 .filter-row {
   display: flex;
   gap: 7px;

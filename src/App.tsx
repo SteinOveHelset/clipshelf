@@ -7,6 +7,7 @@ import {
   Lightbulb,
   Plus,
   RotateCcw,
+  Search,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -22,11 +23,13 @@ export default function App() {
   const [ideas, setIdeas] = useState(loaded.ideas);
   const [warning, setWarning] = useState(loaded.warning);
   const [filter, setFilter] = useState<IdeaStatus | "All ideas">("All ideas");
+  const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Idea | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [notice, setNotice] = useState("");
   const formRef = useRef<HTMLElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const counts = Object.fromEntries(
     statuses.map((status) => [
@@ -34,9 +37,19 @@ export default function App() {
       ideas.filter((idea) => idea.status === status).length,
     ]),
   ) as Record<IdeaStatus, number>;
+  const query = search.trim().toLowerCase();
   const visible = ideas.filter(
-    (idea) => filter === "All ideas" || idea.status === filter,
+    (idea) =>
+      (filter === "All ideas" || idea.status === filter) &&
+      (!query ||
+        idea.title.toLowerCase().includes(query) ||
+        idea.notes.toLowerCase().includes(query)),
   );
+
+  function clearSearch() {
+    setSearch("");
+    searchRef.current?.focus();
+  }
 
   function persist(next: Idea[], message: string) {
     setIdeas(next);
@@ -178,6 +191,25 @@ export default function App() {
                 Newest first <ArrowDown size={13} />
               </span>
             </div>
+            <div className="search-row">
+              <input
+                ref={searchRef}
+                type="search"
+                aria-label="Search ideas"
+                placeholder="Search titles and notes…"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="button quiet"
+                  onClick={clearSearch}
+                >
+                  Clear search
+                </button>
+              )}
+            </div>
             <div className="filter-row" aria-label="Filter ideas by status">
               {(["All ideas", ...statuses] as const).map((status) => (
                 <button
@@ -203,7 +235,18 @@ export default function App() {
                 />
               ))}
             </div>
-            {visible.length === 0 && (
+            {visible.length === 0 && query && (
+              <div className="empty-state">
+                <Search size={30} strokeWidth={1.5} aria-hidden="true" />
+                <h3>No ideas match your search.</h3>
+                <p>
+                  {filter === "All ideas"
+                    ? "Try a different word or phrase, or clear your search."
+                    : "Try a different search or select All ideas to search every status."}
+                </p>
+              </div>
+            )}
+            {visible.length === 0 && !query && (
               <div className="empty-state">
                 <Lightbulb size={30} strokeWidth={1.5} />
                 <h3>
