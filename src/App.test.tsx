@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
-import { STORAGE_KEY } from "./lib/storage";
+import { loadIdeas, STORAGE_KEY } from "./lib/storage";
 
 beforeEach(() => localStorage.clear());
 
@@ -53,19 +53,35 @@ describe("ClipShelf core workflows", () => {
     expect(screen.getByText("Compare indoor footage.")).toBeInTheDocument();
   });
 
-  it("rejects a truly empty title and keeps the notes", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.type(screen.getByLabelText(/A few notes/), "Keep my outline.");
-    await user.click(screen.getByRole("button", { name: "Save idea" }));
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Give your idea a title.",
-    );
-    expect(screen.getByLabelText(/A few notes/)).toHaveValue(
-      "Keep my outline.",
-    );
-    expect(screen.getAllByRole("article")).toHaveLength(8);
-  });
+  it.each([
+    { kind: "empty", invalidTitle: "" },
+    { kind: "whitespace-only", invalidTitle: "   " },
+  ])(
+    "rejects a title that is $kind when creating, then saves the corrected idea",
+    async ({ invalidTitle }) => {
+      const user = userEvent.setup();
+      render(<App />);
+      const title = screen.getByLabelText("What's the idea?");
+      const notes = screen.getByLabelText(/A few notes/);
+      const save = screen.getByRole("button", { name: "Save idea" });
+      if (invalidTitle) await user.type(title, invalidTitle);
+      await user.type(notes, "Keep my outline.");
+      await user.click(save);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Give your idea a title.",
+      );
+      expect(notes).toHaveValue("Keep my outline.");
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+
+      await user.clear(title);
+      await user.type(title, "  A camera comparison  ");
+      await user.click(save);
+      expect(loadIdeas().ideas[0]).toMatchObject({
+        title: "A camera comparison",
+        notes: "Keep my outline.",
+      });
+    },
+  );
 
   it("edits an idea and its status", async () => {
     const user = userEvent.setup();
@@ -87,6 +103,45 @@ describe("ClipShelf core workflows", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ready 3" })).toBeInTheDocument();
   });
+
+  it.each([
+    { kind: "empty", invalidTitle: "" },
+    { kind: "whitespace-only", invalidTitle: "   " },
+  ])(
+    "rejects a title that is $kind when editing, then saves the corrected idea",
+    async ({ invalidTitle }) => {
+      const user = userEvent.setup();
+      render(<App />);
+      await user.click(
+        screen.getByRole("button", { name: "Edit The quiet desk setup" }),
+      );
+      const dialog = within(screen.getByRole("dialog"));
+      const title = dialog.getByLabelText("What's the idea?");
+      const notes = dialog.getByLabelText(/A few notes/);
+      const save = dialog.getByRole("button", { name: "Save changes" });
+      await user.clear(title);
+      if (invalidTitle) await user.type(title, invalidTitle);
+      await user.clear(notes);
+      await user.type(notes, "Keep my revised outline.");
+      await user.click(save);
+      expect(dialog.getByRole("alert")).toHaveTextContent(
+        "Give your idea a title.",
+      );
+      expect(notes).toHaveValue("Keep my revised outline.");
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+
+      await user.clear(title);
+      await user.type(title, "  My desk, simplified  ");
+      await user.click(save);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(loadIdeas().ideas).toContainEqual(
+        expect.objectContaining({
+          title: "My desk, simplified",
+          notes: "Keep my revised outline.",
+        }),
+      );
+    },
+  );
 
   it("requires confirmation to delete an idea", async () => {
     const user = userEvent.setup();
@@ -124,10 +179,6 @@ describe("ClipShelf core workflows", () => {
     expect(screen.getAllByRole("article")).toHaveLength(8);
   });
 
-  // These are recording tasks, not assertions that lock the bugs in place.
-  it.todo(
-    "rejects whitespace-only titles and trims valid titles on create and edit",
-  );
   it.todo(
     "searches titles and notes without case sensitivity, with clear and empty results",
   );
