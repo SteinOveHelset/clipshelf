@@ -23,11 +23,12 @@ export function IdeaForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!title) {
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
       setError("Give your idea a title.");
       return;
     }
-    onSave({ title, notes, status });
+    onSave({ title: trimmedTitle, notes, status });
     setError("");
     if (!initial) {
       setTitle("");
