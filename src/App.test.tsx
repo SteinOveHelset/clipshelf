@@ -124,10 +124,35 @@ describe("ClipShelf core workflows", () => {
     expect(screen.getAllByRole("article")).toHaveLength(8);
   });
 
-  // These are recording tasks, not assertions that lock the bugs in place.
-  it.todo(
-    "rejects whitespace-only titles and trims valid titles on create and edit",
-  );
+  it.each(["create", "edit"])("validates and trims the title on %s", async (mode) => {
+    const user = userEvent.setup();
+    render(<App />);
+    if (mode === "edit") {
+      await user.click(
+        screen.getByRole("button", { name: "Edit The quiet desk setup" }),
+      );
+    }
+    const form = mode === "edit" ? within(screen.getByRole("dialog")) : screen;
+    const title = form.getByLabelText("What's the idea?");
+    const notes = form.getByLabelText(/A few notes/);
+    const save = form.getByRole("button", {
+      name: mode === "edit" ? "Save changes" : "Save idea",
+    });
+    await user.clear(title);
+    await user.type(title, "   ");
+    await user.clear(notes);
+    await user.type(notes, "Keep this outline.");
+    await user.click(save);
+    expect(form.getByRole("alert")).toHaveTextContent("Give your idea a title.");
+    expect(notes).toHaveValue("Keep this outline.");
+
+    await user.type(title, "Camera  tips  ");
+    await user.click(save);
+    const heading = screen.getByRole("heading", { name: "Camera tips" });
+    expect(heading.textContent).toBe("Camera  tips");
+    expect(screen.getByText("Keep this outline.")).toBeInTheDocument();
+  });
+
   it.todo(
     "searches titles and notes without case sensitivity, with clear and empty results",
   );
