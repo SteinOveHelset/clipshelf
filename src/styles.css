@@ -85,7 +85,6 @@ h3 {
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid #dedfd6;
-  min-width: 760px;
 }
 .brand {
   display: flex;
@@ -316,7 +315,6 @@ h1 em {
   grid-template-columns: 1.55fr 1fr 1fr 1fr;
   align-items: center;
   margin-bottom: 42px;
-  min-width: 760px;
 }
 .tiny-label {
   font-size: 9px;
@@ -697,7 +695,6 @@ footer {
   gap: 23px;
   font-size: 10px;
   color: #9b9e92;
-  min-width: 760px;
 }
 footer > span:last-child {
   margin-left: auto;
@@ -774,5 +771,94 @@ footer > span:last-child {
   * {
     scroll-behavior: auto !important;
     transition: none !important;
+  }
+}
+
+@media (max-width: 1056px) {
+  .app-shell {
+    padding: 0 24px;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .workspace-label,
+  .hero-art {
+    display: none;
+  }
+  .hero {
+    min-height: auto;
+    padding: 32px 0;
+  }
+  .overview {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 16px;
+    margin-bottom: 28px;
+  }
+  .overview-intro {
+    grid-column: 1 / -1;
+  }
+  .stat {
+    flex-direction: column;
+    padding: 0;
+    gap: 4px;
+  }
+  .overview-intro + .stat {
+    border: 0;
+  }
+}
+
+@media (max-width: 660px) {
+  .app-shell {
+    padding: 0 16px;
+  }
+  .site-header {
+    min-height: 74px;
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .header-right {
+    gap: 10px;
+  }
+  h1 {
+    font-size: 36px;
+  }
+  .idea-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .section-heading,
+  .dialog-actions,
+  footer {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .filter-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter {
+    justify-content: center;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+  .dialog {
+    padding: 18px;
+    max-height: calc(100dvh - 32px);
+    overflow-wrap: anywhere;
+  }
+  .field,
+  .field > :is(input, select, textarea) {
+    min-width: 0;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
   }
 }
