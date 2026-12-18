@@ -128,7 +128,27 @@ describe("ClipShelf core workflows", () => {
   it.todo(
     "rejects whitespace-only titles and trims valid titles on create and edit",
   );
-  it.todo(
-    "searches titles and notes without case sensitivity, with clear and empty results",
-  );
+
+  it.each(["QuIeT DeSk", "MICROPHONE"])("matches titles or notes for %s", async (term) => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByRole("searchbox"), term);
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByText("The quiet desk setup")).toBeVisible();
+  });
+
+  it("keeps the selected status when clearing an unsuccessful search", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const search = screen.getByRole("searchbox");
+    await user.type(search, "quiet desk");
+    await user.click(screen.getByRole("button", { name: "Ready 2" }));
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.getByText("No matching ideas")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(search).toHaveValue("");
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(screen.getByText("Give an AI agent its own computer")).toBeVisible();
+    expect(screen.queryByText("The quiet desk setup")).toBeNull();
+  });
 });

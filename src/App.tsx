@@ -22,6 +22,7 @@ export default function App() {
   const [ideas, setIdeas] = useState(loaded.ideas);
   const [warning, setWarning] = useState(loaded.warning);
   const [filter, setFilter] = useState<IdeaStatus | "All ideas">("All ideas");
+  const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Idea | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -34,8 +35,13 @@ export default function App() {
       ideas.filter((idea) => idea.status === status).length,
     ]),
   ) as Record<IdeaStatus, number>;
+  const query = search.trim().toLowerCase();
   const visible = ideas.filter(
-    (idea) => filter === "All ideas" || idea.status === filter,
+    (idea) =>
+      (filter === "All ideas" || idea.status === filter) &&
+      (!query ||
+        idea.title.toLowerCase().includes(query) ||
+        idea.notes.toLowerCase().includes(query)),
   );
 
   function persist(next: Idea[], message: string) {
@@ -178,6 +184,14 @@ export default function App() {
                 Newest first <ArrowDown size={13} />
               </span>
             </div>
+            <input
+              className="idea-search"
+              type="search"
+              aria-label="Search ideas by title or notes"
+              placeholder="Search titles and notes…"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
             <div className="filter-row" aria-label="Filter ideas by status">
               {(["All ideas", ...statuses] as const).map((status) => (
                 <button
@@ -203,7 +217,17 @@ export default function App() {
                 />
               ))}
             </div>
-            {visible.length === 0 && (
+            {visible.length === 0 && query && (
+              <div className="empty-state" role="status">
+                <Lightbulb size={30} strokeWidth={1.5} />
+                <h3>No matching ideas</h3>
+                <p>Try another keyword or change the status filter.</p>
+                <button className="text-link" onClick={() => setSearch("")}>
+                  Clear search
+                </button>
+              </div>
+            )}
+            {visible.length === 0 && !query && (
               <div className="empty-state">
                 <Lightbulb size={30} strokeWidth={1.5} />
                 <h3>

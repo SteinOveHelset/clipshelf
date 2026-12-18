@@ -407,6 +407,9 @@ h1 em {
   font-size: 10px;
   color: #83877b;
 }
+.idea-search {
+  margin-bottom: 14px;
+}
 .filter-row {
   display: flex;
   gap: 7px;
